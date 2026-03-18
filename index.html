@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Система учета урожайности</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f9f4; }
+    header { background: #2e7d32; color: white; padding: 15px; text-align: center; }
+    nav { background: #388e3c; padding: 10px; text-align: center; }
+    nav a { color: white; margin: 0 15px; text-decoration: none; font-weight: bold; }
+    .container { padding: 20px; }
+    .card { background: white; padding: 15px; margin: 15px 0; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    table { width: 100%; border-collapse: collapse; }
+    table, th, td { border: 1px solid #ccc; }
+    th, td { padding: 10px; text-align: center; }
+    th { background: #a5d6a7; }
+    input, button { padding: 8px; margin: 5px; }
+    button { background: #2e7d32; color: white; border: none; cursor: pointer; }
+    button:hover { background: #1b5e20; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Система учета и анализа урожайности</h1>
+</header>
+
+<nav>
+  <a href="#">Главная</a>
+  <a href="#history">История</a>
+</nav>
+
+<div class="container">
+
+  <div class="card">
+    <h2>Добавить данные</h2>
+    <input type="text" id="company" placeholder="Компания">
+    <input type="text" id="crop" placeholder="Культура">
+    <input type="number" id="year" placeholder="Год">
+    <input type="number" id="yield" placeholder="Урожай (тонн)">
+    <button onclick="addData()">Добавить</button>
+  </div>
+
+  <div class="card">
+    <h2>Таблица урожайности</h2>
+    <table id="table">
+      <tr>
+        <th>Компания</th>
+        <th>Культура</th>
+        <th>Год</th>
+        <th>Урожай</th>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>История</h2>
+    <table id="historyTable">
+      <tr>
+        <th>Время</th>
+        <th>Компания</th>
+        <th>Культура</th>
+        <th>Год</th>
+        <th>Урожай</th>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Анализ</h2>
+    <p id="total"></p>
+    <p id="yearDiff"></p>
+  </div>
+
+</div>
+
+<script>
+  let data = JSON.parse(localStorage.getItem('agroData')) || [];
+
+  function saveData() {
+    localStorage.setItem('agroData', JSON.stringify(data));
+  }
+
+  function render() {
+    let table = document.getElementById('table');
+    let historyTable = document.getElementById('historyTable');
+
+    // очистка
+    table.innerHTML = `
+      <tr><th>Компания</th><th>Культура</th><th>Год</th><th>Урожай</th></tr>`;
+
+    historyTable.innerHTML = `
+      <tr><th>Время</th><th>Компания</th><th>Культура</th><th>Год</th><th>Урожай</th></tr>`;
+
+    data.forEach(item => {
+      // таблица
+      let row = table.insertRow();
+      row.insertCell(0).innerText = item.company;
+      row.insertCell(1).innerText = item.crop;
+      row.insertCell(2).innerText = item.year;
+      row.insertCell(3).innerText = item.yield;
+
+      // история
+      let hRow = historyTable.insertRow();
+      hRow.insertCell(0).innerText = item.time;
+      hRow.insertCell(1).innerText = item.company;
+      hRow.insertCell(2).innerText = item.crop;
+      hRow.insertCell(3).innerText = item.year;
+      hRow.insertCell(4).innerText = item.yield;
+    });
+
+    updateAnalysis();
+  }
+
+  function addData() {
+    let company = document.getElementById('company').value;
+    let crop = document.getElementById('crop').value;
+    let year = parseInt(document.getElementById('year').value);
+    let yieldValue = parseFloat(document.getElementById('yield').value);
+
+    if (!company || !crop || !year || !yieldValue) {
+      alert('Заполните все поля');
+      return;
+    }
+
+    let entry = {
+      company,
+      crop,
+      year,
+      yield: yieldValue,
+      time: new Date().toLocaleString()
+    };
+
+    data.push(entry);
+    saveData();
+    render();
+
+    document.getElementById('company').value = '';
+    document.getElementById('crop').value = '';
+    document.getElementById('year').value = '';
+    document.getElementById('yield').value = '';
+  }
+
+  function updateAnalysis() {
+    let total = data.reduce((sum, item) => sum + item.yield, 0);
+    document.getElementById('total').innerText = 'Общий урожай: ' + total + ' тонн';
+
+    let sorted = [...data].sort((a, b) => a.year - b.year);
+
+    if (sorted.length >= 2) {
+      let last = sorted[sorted.length - 1];
+      let prev = sorted[sorted.length - 2];
+      let diff = last.yield - prev.yield;
+
+      document.getElementById('yearDiff').innerText =
+        'Разница между ' + prev.year + ' и ' + last.year + ': ' + diff + ' тонн';
+    } else {
+      document.getElementById('yearDiff').innerText = 'Недостаточно данных';
+    }
+  }
+
+  // загрузка при старте
+  render();
+</script>
+
+</body>
+</html>
